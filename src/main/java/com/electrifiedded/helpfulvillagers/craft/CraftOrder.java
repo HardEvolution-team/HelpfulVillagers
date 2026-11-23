@@ -15,6 +15,8 @@ public class CraftOrder {
     public final UUID player;
     /** villager orders: the job whose hall receives the item */
     public final Profession forProfession;
+    /** the villager this order was placed with (only it works on the order); null = any villager that knows the recipe */
+    public UUID assignee;
     /** last planning result when the order could not be made yet (not saved) */
     public transient java.util.List<ItemStack> missing = new java.util.ArrayList<>();
 
@@ -23,6 +25,16 @@ public class CraftOrder {
         this.requesterName = requesterName;
         this.player = player;
         this.forProfession = forProfession;
+    }
+
+    public CraftOrder assignTo(UUID villager) {
+        this.assignee = villager;
+        return this;
+    }
+
+    /** Whether the given villager may work on this order. */
+    public boolean isFor(UUID villager) {
+        return assignee == null || assignee.equals(villager);
     }
 
     public boolean byPlayer() {
@@ -34,6 +46,7 @@ public class CraftOrder {
         t.setTag("Item", item.writeToNBT(new NBTTagCompound()));
         t.setString("Name", requesterName);
         if (player != null) t.setUniqueId("Player", player);
+        if (assignee != null) t.setUniqueId("Assignee", assignee);
         t.setInteger("For", forProfession == null ? -1 : forProfession.ordinal());
         return t;
     }
@@ -43,6 +56,8 @@ public class CraftOrder {
         if (item.isEmpty()) return null;
         UUID p = t.hasUniqueId("Player") ? t.getUniqueId("Player") : null;
         int f = t.getInteger("For");
-        return new CraftOrder(item, t.getString("Name"), p, f < 0 ? null : Profession.byId(f));
+        CraftOrder o = new CraftOrder(item, t.getString("Name"), p, f < 0 ? null : Profession.byId(f));
+        if (t.hasUniqueId("Assignee")) o.assignee = t.getUniqueId("Assignee");
+        return o;
     }
 }

@@ -50,6 +50,11 @@ public class CommonEvents {
         if (!event.getWorld().isRemote) VillageManager.get(event.getWorld()).requestScanNear(event.getPos());
     }
 
+    @SubscribeEvent
+    public void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+        if (!event.getWorld().isRemote) com.electrifiedded.helpfulvillagers.quarry.QuarrySites.clear(event.getWorld());
+    }
+
     private final java.util.Map<Integer, Boolean> wasDay = new java.util.HashMap<>();
 
     @SubscribeEvent

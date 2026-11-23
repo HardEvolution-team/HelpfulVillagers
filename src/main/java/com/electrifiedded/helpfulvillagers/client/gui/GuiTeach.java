@@ -8,7 +8,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 
-/** Lay out a recipe and press Teach; Reset forgets everything this villager was taught. */
+/** Lay out a recipe pattern (or use JEI/HEI "+") and press Teach or Forget; Reset restores the job's base list. */
 public class GuiTeach extends GuiContainer {
 
     private final ContainerTeach container;
@@ -23,7 +23,8 @@ public class GuiTeach extends GuiContainer {
     @Override
     public void initGui() {
         super.initGui();
-        buttonList.add(new GuiButton(0, guiLeft + 88, guiTop + 58, 80, 20, I18n.format("helpfulvillagers.gui.teach_button")));
+        buttonList.add(new GuiButton(0, guiLeft + 90, guiTop + 58, 40, 20, I18n.format("helpfulvillagers.gui.teach_button")));
+        buttonList.add(new GuiButton(3, guiLeft + 131, guiTop + 58, 40, 20, I18n.format("helpfulvillagers.gui.forget_button")));
         buttonList.add(new GuiButton(1, guiLeft + xSize + 4, guiTop + 4, 70, 20, I18n.format("helpfulvillagers.gui.reset_recipes")));
         buttonList.add(new GuiButton(2, guiLeft - 74, guiTop + 4, 70, 20, I18n.format("gui.back")));
     }
@@ -38,6 +39,7 @@ public class GuiTeach extends GuiContainer {
         if (b.id == 0) Net.action(container.villager, MsgAction.TEACH_RECIPE);
         else if (b.id == 1) Net.action(container.villager, MsgAction.RESET_RECIPES);
         else if (b.id == 2) Net.action(container.villager, MsgAction.CRAFT_MENU);
+        else if (b.id == 3) Net.action(container.villager, MsgAction.FORGET_RECIPE);
     }
 
     @Override
@@ -51,6 +53,13 @@ public class GuiTeach extends GuiContainer {
         drawDefaultBackground();
         super.drawScreen(mouseX, mouseY, partialTicks);
         if (messageTicks > 0) drawCenteredString(fontRenderer, message, width / 2, guiTop - 12, 0xFFFF55);
+        for (GuiButton b : buttonList) {
+            if (b.isMouseOver() && (b.id == 0 || b.id == 3 || b.id == 1)) {
+                String k = b.id == 0 ? "teach_hint" : b.id == 3 ? "forget_hint" : "reset_hint";
+                drawHoveringText(fontRenderer.listFormattedStringToWidth(I18n.format("helpfulvillagers.gui." + k), 180), mouseX, mouseY);
+                return;
+            }
+        }
         renderHoveredToolTip(mouseX, mouseY);
     }
 

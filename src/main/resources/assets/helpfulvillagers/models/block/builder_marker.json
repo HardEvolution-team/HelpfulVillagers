@@ -1,0 +1,34 @@
+{
+    "ambientocclusion": false,
+    "textures": {
+        "particle": "helpfulvillagers:blocks/builder_marker",
+        "torch": "helpfulvillagers:blocks/builder_marker",
+        "flag": "helpfulvillagers:blocks/builder_marker_flag"
+    },
+    "elements": [
+        {   "from": [ 7, 0, 7 ], "to": [ 9, 10, 9 ], "shade": false,
+            "faces": {
+                "down": { "uv": [ 7, 13, 9, 15 ], "texture": "#torch" },
+                "up":   { "uv": [ 7,  6, 9,  8 ], "texture": "#torch" }
+            }
+        },
+        {   "from": [ 7, 0, 0 ], "to": [ 9, 16, 16 ], "shade": false,
+            "faces": {
+                "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#torch" },
+                "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#torch" }
+            }
+        },
+        {   "from": [ 0, 0, 7 ], "to": [ 16, 16, 9 ], "shade": false,
+            "faces": {
+                "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#torch" },
+                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#torch" }
+            }
+        },
+        {   "from": [ 8, 5, 2 ], "to": [ 8, 8, 7 ], "shade": false,
+            "faces": {
+                "west": { "uv": [ 0, 0, 5, 3 ], "texture": "#flag" },
+                "east": { "uv": [ 5, 0, 0, 3 ], "texture": "#flag" }
+            }
+        }
+    ]
+}

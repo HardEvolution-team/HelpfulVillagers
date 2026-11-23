@@ -1,5 +1,6 @@
 package com.electrifiedded.helpfulvillagers.craft;
 
+import com.electrifiedded.archaiclib.crafting.RecipeGrid;
 import com.electrifiedded.helpfulvillagers.village.InventoryUtil;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -96,16 +97,16 @@ public final class CraftPlanner {
 
     private void addMaterial(ItemStack like, int amount) {
         for (CraftPlan.Material m : plan.materials) {
-            if (InventoryUtil.same(m.display, like)) { m.amount += amount; return; }
+            if (InventoryUtil.sameVariant(m.display, like) && InventoryUtil.sameVariant(like, m.display)) { m.amount += amount; return; }
         }
         ItemStack d = like.copy();
         d.setCount(1);
-        plan.materials.add(new CraftPlan.Material(InventoryUtil.matching(d), d, amount));
+        plan.materials.add(new CraftPlan.Material(InventoryUtil.matchingVariant(d), d, amount));
     }
 
     /** Make {@code n} of {@code target} available (from stock or by crafting). */
     private boolean produce(ItemStack target, int n, int depth) {
-        Predicate<ItemStack> filter = InventoryUtil.matching(target);
+        Predicate<ItemStack> filter = InventoryUtil.matchingVariant(target);
         n -= takeVirtual(filter, n);
         if (n <= 0) return true;
         n -= take(filter, target, n, true);
@@ -131,7 +132,7 @@ public final class CraftPlanner {
 
     private boolean make(ItemStack target, int n, int depth) {
         if (depth >= MAX_DEPTH) return false;
-        String key = RecipeIndex.key(target);
+        String key = RecipeIndex.variantKey(target);
         if (!inProgress.add(key)) return false;
         try {
             for (IRecipe r : RecipeIndex.craftingFor(target)) {
@@ -183,11 +184,24 @@ public final class CraftPlanner {
         return out;
     }
 
+    /**
+     * Gathers the ingredients for {@code times} crafts. Reusable crafting tools (forge hammer, cutter...)
+     * are only needed once per batch (more if they would wear out) and come back afterwards, so later
+     * steps of the plan can use the same tool again.
+     */
     private boolean provideIngredients(List<Ingredient> ingredients, int times, int depth) {
+        List<ItemStack> tools = new ArrayList<>();
         for (Ingredient ing : ingredients) {
-            if (ing == Ingredient.EMPTY || ing.getMatchingStacks().length == 0) continue;
-            if (!provide(ing, times, depth)) return false;
+            if (RecipeGrid.isEmpty(ing)) continue;
+            int need = RecipeGrid.amountForBatch(ing, times);
+            if (!provide(ing, need, depth)) return false;
+            if (RecipeGrid.isReusable(ing)) {
+                ItemStack t = displayOf(ing);
+                t.setCount(need);
+                tools.add(t);
+            }
         }
+        for (ItemStack t : tools) addSurplus(t, t.getCount());
         return true;
     }
 
@@ -220,34 +234,95 @@ public final class CraftPlanner {
 
     // --- shortfall report ---------------------------------------------------------------------------
 
+    /**
+     * What is missing down to the raw materials: intermediate items that have a recipe are broken down
+     * (with what is in stock taken into account), so the player sees e.g. planks and redstone instead of
+     * "battery" and "cable".
+     */
     private void collectMissing(ItemStack target, int n) {
-        n -= take(InventoryUtil.matching(target), target, n, false);
+        collectMissing(target, n, 0);
+    }
+
+    private void collectMissing(ItemStack target, int n, int depth) {
+        n -= take(InventoryUtil.matchingVariant(target), target, n, false);
         if (n <= 0) return;
-        List<IRecipe> recipes = RecipeIndex.craftingFor(target);
-        if (!recipes.isEmpty()) {
-            IRecipe r = recipes.get(0);
-            int per = Math.max(1, r.getRecipeOutput().getCount());
-            int times = (n + per - 1) / per;
-            for (Ingredient ing : r.getIngredients()) {
-                if (ing == Ingredient.EMPTY || ing.getMatchingStacks().length == 0) continue;
-                int lack = times - take(InventoryUtil.matching(ing), displayOf(ing), times, false);
-                if (lack > 0) addMissing(displayOf(ing), lack);
+        String key = RecipeIndex.variantKey(target);
+        if (depth >= MAX_DEPTH || !inProgress.add(key)) {
+            addMissing(target, n);
+            return;
+        }
+        try {
+            List<IRecipe> recipes = RecipeIndex.craftingFor(target);
+            if (!recipes.isEmpty()) {
+                IRecipe r = recipes.get(0);
+                int per = Math.max(1, r.getRecipeOutput().getCount());
+                int times = (n + per - 1) / per;
+                for (Ingredient ing : r.getIngredients()) {
+                    if (RecipeGrid.isEmpty(ing)) continue;
+                    int need = RecipeGrid.amountForBatch(ing, times);
+                    if (RecipeGrid.isReusable(ing) && inPool(InventoryUtil.matching(ing))) continue; // tools come back
+                    int lack = need - take(InventoryUtil.matching(ing), displayOf(ing), need, false);
+                    if (lack <= 0) continue;
+                    if (RecipeGrid.isReusable(ing)) {
+                        // a crafting tool is needed once, whatever the batch size
+                        ItemStack tool = displayOf(ing);
+                        boolean listed = false;
+                        for (ItemStack m : plan.missing) if (InventoryUtil.same(m, tool)) listed = true;
+                        if (!listed) addMissing(tool, 1);
+                        continue;
+                    }
+                    ItemStack sub = craftableOption(ing);
+                    if (sub != null) collectMissing(sub, lack, depth + 1);
+                    else addMissing(displayOf(ing), lack);
+                }
+                return;
             }
-            return;
+            List<ItemStack[]> smelt = RecipeIndex.smeltingFor(target);
+            if (!smelt.isEmpty()) {
+                ItemStack in = smelt.get(0)[0];
+                int lack = n - take(InventoryUtil.matching(in), in, n, false);
+                if (lack > 0) addMissing(in, lack);
+                return;
+            }
+            addMissing(target, n);
+        } finally {
+            inProgress.remove(key);
         }
-        List<ItemStack[]> smelt = RecipeIndex.smeltingFor(target);
-        if (!smelt.isEmpty()) {
-            ItemStack in = smelt.get(0)[0];
-            int lack = n - take(InventoryUtil.matching(in), in, n, false);
-            if (lack > 0) addMissing(in, lack);
-            return;
+    }
+
+    private boolean inPool(Predicate<ItemStack> filter) {
+        for (ItemStack s : pool) if (!s.isEmpty() && filter.test(s)) return true;
+        return false;
+    }
+
+    /** First option of an ingredient that can itself be crafted (not smelted: ores are raw materials). */
+    private ItemStack craftableOption(Ingredient ing) {
+        for (ItemStack option : ing.getMatchingStacks()) {
+            ItemStack o = option.copy();
+            if (o.getMetadata() == OreDictionary.WILDCARD_VALUE) o.setItemDamage(0);
+            for (IRecipe r : RecipeIndex.craftingFor(o)) if (!isRepacking(r)) return o;
         }
-        addMissing(target, n);
+        return null;
+    }
+
+    /** Nuggets -> ingot, block -> ingots and the like: the item counts as a raw material, not as something to break down. */
+    private static boolean isRepacking(IRecipe r) {
+        Ingredient first = null;
+        int n = 0;
+        for (Ingredient ing : r.getIngredients()) {
+            if (RecipeGrid.isEmpty(ing)) continue;
+            n++;
+            if (first == null) { first = ing; continue; }
+            ItemStack[] a = first.getMatchingStacks(), b = ing.getMatchingStacks();
+            if (a.length == 0 || b.length == 0 || !InventoryUtil.same(a[0], b[0])) return false;
+        }
+        // 9 nuggets -> ingot, or 1 block -> 9 ingots
+        return first != null && (n == 9 || (n == 1 && r.getRecipeOutput().getCount() == 9));
     }
 
     private void addMissing(ItemStack like, int n) {
         for (ItemStack m : plan.missing) {
-            if (InventoryUtil.same(m, like)) { m.grow(n); return; }
+            if (InventoryUtil.sameVariant(m, like) && InventoryUtil.sameVariant(like, m)) { m.grow(n); return; }
         }
         ItemStack c = like.copy();
         c.setCount(n);

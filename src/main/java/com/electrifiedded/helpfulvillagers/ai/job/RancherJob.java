@@ -10,7 +10,7 @@ import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.init.Items;
-import net.minecraft.inventory.IInventory;
+import com.electrifiedded.archaiclib.storage.StorageAccess;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemShears;
 import net.minecraft.tileentity.TileEntity;
@@ -219,8 +219,7 @@ public class RancherJob extends WorkerJob {
         if (village == null) return ItemStack.EMPTY;
         BlockPos chest = village.findInChests(world, what, v.hall());
         if (chest == null) return ItemStack.EMPTY;
-        TileEntity te = world.getTileEntity(chest);
-        return te instanceof IInventory ? InventoryUtil.extract((IInventory) te, what, amount) : ItemStack.EMPTY;
+        return StorageAccess.extract(StorageAccess.handler(world, chest), what, amount);
     }
 
     @Override

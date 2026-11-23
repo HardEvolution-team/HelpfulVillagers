@@ -1,14 +1,15 @@
 package com.electrifiedded.helpfulvillagers.village;
 
 import com.electrifiedded.helpfulvillagers.entity.Profession;
-import net.minecraft.inventory.IInventory;
+import com.electrifiedded.archaiclib.storage.StorageAccess;
+import com.electrifiedded.archaiclib.storage.StorageAnimator;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +29,7 @@ public class GuildHall {
     public final BlockPos entrance;
     /** walkable air cells inside the room */
     public final List<BlockPos> inside;
+    /** every item storage next to the room: vanilla and modded chests, barrels, crates, drawers... */
     public final List<BlockPos> chests;
     public final List<BlockPos> furnaces;
     public final List<BlockPos> workbenches;
@@ -73,11 +75,12 @@ public class GuildHall {
         return inside.isEmpty() ? entrance : inside.get(rand.nextInt(inside.size()));
     }
 
-    public List<IInventory> chestInventories(World world) {
-        List<IInventory> out = new ArrayList<>();
+    /** Item handlers of all hall storages (vanilla and modded chests, barrels, crates, drawers...). */
+    public List<IItemHandler> storages(World world) {
+        List<IItemHandler> out = new ArrayList<>();
         for (BlockPos p : chests) {
-            TileEntity te = world.getTileEntity(p);
-            if (te instanceof TileEntityChest) out.add((IInventory) te);
+            IItemHandler h = StorageAccess.handler(world, p);
+            if (h != null) out.add(h);
         }
         return out;
     }
@@ -91,26 +94,38 @@ public class GuildHall {
         return out;
     }
 
-    /** First chest that still has a free slot, or null. */
+    /** First storage that still has a free slot, or null. */
     public BlockPos chestWithRoom(World world) {
         for (BlockPos p : chests) {
-            TileEntity te = world.getTileEntity(p);
-            if (te instanceof IInventory) {
-                IInventory inv = (IInventory) te;
-                for (int i = 0; i < inv.getSizeInventory(); i++) {
-                    if (inv.getStackInSlot(i).isEmpty()) return p;
-                }
-            }
+            if (StorageAccess.freeSlots(StorageAccess.handler(world, p)) > 0) return p;
         }
         return null;
     }
 
-    /** Puts as much of {@code stack} as fits into the hall chests; returns the rest. */
-    public ItemStack store(World world, ItemStack stack) {
-        for (IInventory inv : chestInventories(world)) {
-            stack = InventoryUtil.insert(inv, stack);
+    /** First storage that takes at least one item of {@code stack}, or null. */
+    public BlockPos chestAccepting(World world, ItemStack stack) {
+        for (BlockPos p : chests) {
+            if (StorageAccess.canAccept(StorageAccess.handler(world, p), stack)) return p;
+        }
+        return null;
+    }
+
+    /** Puts as much of {@code stack} as fits into the hall storages (nearest to {@code near} first); returns the rest. */
+    public ItemStack store(World world, ItemStack stack, BlockPos near) {
+        List<BlockPos> order = new ArrayList<>(chests);
+        if (near != null) order.sort(java.util.Comparator.comparingDouble(c -> c.distanceSq(near)));
+        for (BlockPos p : order) {
+            IItemHandler h = StorageAccess.handler(world, p);
+            if (h == null) continue;
+            int before = stack.getCount();
+            stack = StorageAccess.insert(h, stack, false);
+            if (stack.getCount() != before) StorageAnimator.open(world, p, 20);
             if (stack.isEmpty()) break;
         }
         return stack;
+    }
+
+    public ItemStack store(World world, ItemStack stack) {
+        return store(world, stack, null);
     }
 }

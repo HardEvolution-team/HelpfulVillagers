@@ -58,24 +58,89 @@ public class LumberjackJob extends WorkerJob {
             findTree();
             return;
         }
-        status = "tree " + treeBase + (logs == null ? " approach" : " logs=" + logs.size());
+        status = "tree " + treeBase + (logs == null ? " approach " : " logs=" + logs.size() + " dig=" + digDebug() + " ") + moveDebug();
         if (logs == null) {
+            if (stuckFor(30) && v.isNear(treeBase, 7.0) && clearLeavesToward(treeBase)) return;
             if (!goTo(treeBase, 3.0)) {
-                if (isStuck()) treeBase = null;
+                if (isStuck()) {
+                    // whole tree off limits for a while, not just this one trunk block (2x2 trees have four)
+                    List<BlockPos> tree = collectTree(treeBase);
+                    if (tree != null) for (BlockPos b : tree) if (b.getY() == treeBase.getY()) markUnreachable(b, 2400);
+                    markUnreachable(treeBase, 2400);
+                    treeBase = null;
+                }
                 return;
             }
             logs = collectTree(treeBase);
             if (logs == null) { treeBase = null; return; }
+            stumps.clear();
+            for (BlockPos b : logs) if (b.getY() == treeBase.getY()) stumps.add(b);
+            leafChops = 0;
         }
         while (!logs.isEmpty() && !isLog(world.getBlockState(logs.get(0)))) logs.remove(0);
         if (logs.isEmpty()) {
+            // no sapling to put back: knock down a few low leaves of the tree for one
+            if (saplingCount() < stumps.size() && leafChops < 20) {
+                BlockPos leaf = nearLeaf();
+                if (leaf != null) {
+                    status = "leaves for sapling";
+                    if (dig(leaf)) leafChops++;
+                    return;
+                }
+            }
             replant();
             treeBase = null;
             logs = null;
             return;
         }
         if (!v.hasTool()) return;
-        dig(logs.get(0));
+        BlockPos next = logs.get(0);
+        // Fell the surveyed crown from the standing trunk. Work top down, leaving our contact log last.
+        if (!isLog(world.getBlockState(treeBase)) || (!goTo(treeBase, 3.0) && isStuck())) {
+            onStall();
+            return;
+        }
+        dig(next, treeBase);
+    }
+
+    private final List<BlockPos> stumps = new ArrayList<>();
+    private int leafChops;
+
+    private int saplingCount() {
+        int n = 0;
+        for (int i = 0; i < 27; i++) {
+            ItemStack s = v.inventory.getStackInSlot(i);
+            if (s.getItem() instanceof ItemBlock && ((ItemBlock) s.getItem()).getBlock() instanceof BlockSapling) n += s.getCount();
+        }
+        return n;
+    }
+
+    /** A leaves block within arm's reach, low enough to hit from the ground. */
+    private BlockPos nearLeaf() {
+        BlockPos feet = v.getPosition();
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.getAllInBoxMutable(feet.add(-3, 0, -3), feet.add(3, 4, 3))) {
+            if (world.getBlockState(p).getMaterial() != Material.LEAVES) continue;
+            double d = p.distanceSq(feet);
+            if (d < bd) { bd = d; best = p.toImmutable(); }
+        }
+        return best;
+    }
+
+    /** Cuts leaves that block the way to the trunk (bushes and low canopies are what the lumberjack got stuck in). */
+    private boolean clearLeavesToward(BlockPos target) {
+        BlockPos feet = v.getPosition();
+        EnumFacing dir = EnumFacing.getFacingFromVector(target.getX() - feet.getX(), 0, target.getZ() - feet.getZ());
+        BlockPos[] around = {feet.offset(dir), feet.offset(dir).up(), feet.up(), feet.up(2), feet};
+        for (BlockPos p : around) {
+            if (world.getBlockState(p).getMaterial() == Material.LEAVES) {
+                status = "clearing leaves";
+                dig(p);
+                return true;
+            }
+        }
+        return false;
     }
 
     private void findTree() {
@@ -117,7 +182,7 @@ public class LumberjackJob extends WorkerJob {
             double d = p.distanceSq(from);
             if (d >= bestDist) continue;
             BlockPos base = p.toImmutable();
-            if (insideAnyHall(base) || collectTree(base) == null) continue;
+            if (isUnreachable(base) || insideAnyHall(base) || collectTree(base) == null) continue;
             best = base;
             bestDist = d;
         }
@@ -153,7 +218,7 @@ public class LumberjackJob extends WorkerJob {
         if (leaves < 3) return null;
         woodType = woodTypeOf(baseState);
         out.sort((a, b) -> a.getY() != b.getY() ? Integer.compare(b.getY(), a.getY())
-                : Double.compare(a.distanceSq(base), b.distanceSq(base)));
+                : Double.compare(b.distanceSq(base), a.distanceSq(base)));
         return out;
     }
 
@@ -170,8 +235,14 @@ public class LumberjackJob extends WorkerJob {
         return null;
     }
 
+    /** Puts saplings back on every stump of the tree (all four for a 2x2 dark oak / jungle / spruce). */
     private void replant() {
-        BlockPos base = treeBase;
+        List<BlockPos> spots = stumps.isEmpty() ? java.util.Collections.singletonList(treeBase) : new ArrayList<>(stumps);
+        for (BlockPos base : spots) plantAt(base);
+        stumps.clear();
+    }
+
+    private void plantAt(BlockPos base) {
         if (!world.isAirBlock(base)) return;
         IBlockState soil = world.getBlockState(base.down());
         int slot = -1;
@@ -188,6 +259,18 @@ public class LumberjackJob extends WorkerJob {
         world.setBlockState(base, block.getStateFromMeta(sapling.getMetadata()));
         v.inventory.decrStackSize(slot, 1);
         v.swing();
+    }
+
+    @Override
+    protected void onStall() {
+        super.onStall();
+        if (treeBase != null) markUnreachable(treeBase, 6000);
+        if (explore != null) markUnreachable(explore, 6000);
+        treeBase = null;
+        logs = null;
+        stumps.clear();
+        explore = null;
+        searchDistance = 10;
     }
 
     @Override

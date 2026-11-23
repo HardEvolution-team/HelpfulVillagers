@@ -35,18 +35,24 @@ public class RenderHelpfulVillager extends RenderBiped<EntityHelpfulVillager> {
         addLayer(new LayerBipedArmor(this));
     }
 
+    /** Jobs this port added itself: their skins ship with the port, so they never need the original jar. */
+    private static boolean ownSkin(EntityHelpfulVillager e) {
+        return e.getJob() == com.electrifiedded.helpfulvillagers.entity.Profession.CRAFTER
+                || e.getJob() == com.electrifiedded.helpfulvillagers.entity.Profession.BUILDER;
+    }
+
     private static boolean haveOriginals() {
         return OriginalModAssets.isPresent(HelpfulVillagers.MODID);
     }
 
     @Override
     public void doRender(EntityHelpfulVillager entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        mainModel = haveOriginals() ? legacyModel : fallbackModel;
+        mainModel = haveOriginals() || ownSkin(entity) ? legacyModel : fallbackModel;
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
 
     @Override
     protected ResourceLocation getEntityTexture(EntityHelpfulVillager entity) {
-        return haveOriginals() ? SKINS[entity.getJob().ordinal()] : FALLBACK;
+        return haveOriginals() || ownSkin(entity) ? SKINS[entity.getJob().ordinal()] : FALLBACK;
     }
 }

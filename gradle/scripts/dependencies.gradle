@@ -21,8 +21,15 @@ dependencies {
     }
     modImplementation files("${rootDir}/../ArchaicLib/build/libs/archaiclib-${archaiclib_version}-dev.jar")
 
+    // dev-only client extras. They come through cursemaven (not run/client/mods, not files()) so unimined remaps
+    // them to the dev mappings together with their access transformers; raw SRG jars crash (HEI: IllegalAccessError).
+    modRuntimeOnly "curse.maven:had-enough-items-557549:9641480"
+    modRuntimeOnly "curse.maven:industrial-craft-242638:2746892"
+    // Necromancy (minion workers) in the dev runs; its dev jar must be built: ../Necromancy gradlew build
+    modImplementation files("${rootDir}/../Necromancy/build/libs/necromancy-${necromancy_version}-dev.jar")
 
-
-
-
+    // optional: Mutant Creatures Legacy in dev runs (jar is NOT part of this repo)
+    def mutantsJar = file("${rootDir}/../_mutants/mutants.jar")
+    if (mutantsJar.exists())
+        modImplementation files(mutantsJar)
 }

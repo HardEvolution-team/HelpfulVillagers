@@ -8,7 +8,7 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
-/** Two messages are enough: client actions on a villager, and screen data from the server. */
+/** Client actions on a villager, screen data from the server, marker torch settings. */
 public final class Net {
 
     public static SimpleNetworkWrapper channel;
@@ -19,6 +19,11 @@ public final class Net {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(HelpfulVillagers.MODID);
         channel.registerMessage(MsgAction.Handler.class, MsgAction.class, 0, Side.SERVER);
         channel.registerMessage(MsgScreen.Handler.class, MsgScreen.class, 1, Side.CLIENT);
+        channel.registerMessage(MsgMarker.Handler.class, MsgMarker.class, 2, Side.SERVER);
+        channel.registerMessage(MsgBuildList.Handler.class, MsgBuildList.class, 3, Side.CLIENT);
+        channel.registerMessage(MsgBuildField.Handler.class, MsgBuildField.class, 4, Side.SERVER);
+        channel.registerMessage(MsgBlueprint.ServerHandler.class, MsgBlueprint.class, 5, Side.SERVER);
+        channel.registerMessage(MsgBlueprint.ClientHandler.class, MsgBlueprint.class, 6, Side.CLIENT);
     }
 
     public static void openDialog(EntityPlayerMP player, EntityHelpfulVillager v) {

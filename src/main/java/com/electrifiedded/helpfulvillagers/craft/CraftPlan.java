@@ -21,7 +21,7 @@ public class CraftPlan {
         public final ItemStack display;
         public int amount;
 
-        Material(Predicate<ItemStack> filter, ItemStack display, int amount) {
+        public Material(Predicate<ItemStack> filter, ItemStack display, int amount) {
             this.filter = filter;
             this.display = display;
             this.amount = amount;
@@ -58,7 +58,7 @@ public class CraftPlan {
         public List<Ingredient> ingredients() {
             List<Ingredient> list = new ArrayList<>();
             if (recipe != null) {
-                for (Ingredient i : recipe.getIngredients()) if (i != Ingredient.EMPTY && i.getMatchingStacks().length > 0) list.add(i);
+                for (Ingredient i : recipe.getIngredients()) if (!com.electrifiedded.archaiclib.crafting.RecipeGrid.isEmpty(i)) list.add(i);
             } else {
                 list.add(Ingredient.fromStacks(smeltInput));
             }

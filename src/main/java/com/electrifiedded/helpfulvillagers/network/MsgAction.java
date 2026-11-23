@@ -16,7 +16,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -29,7 +28,7 @@ public class MsgAction implements IMessage {
     public static final int FOLLOW = 0, STOP_FOLLOW = 1, INVENTORY = 2, PROFESSIONS = 3, SET_PROFESSION = 4,
             NICKNAME = 5, GUARD = 6, CRAFT_MENU = 7, QUEUE = 8, REMOVE_ORDER = 9, TEACH = 10, TEACH_RECIPE = 11,
             RESET_RECIPES = 12, BARTER_BUY = 13, BARTER_SELL = 14, BUY = 15, SELL = 16, WITHDRAW = 17, STATS = 18,
-            DIALOG = 19;
+            DIALOG = 19, FORGET_RECIPE = 20;
 
     int entityId;
     int action;
@@ -133,14 +132,26 @@ public class MsgAction implements IMessage {
                 ItemStack want = m.stack;
                 if (village == null || want.isEmpty() || !v.canCraft(want)) break;
                 want.setCount(Math.max(1, Math.min(want.getMaxStackSize(), m.arg)));
-                village.addOrder(new CraftOrder(want, player.getName(), player.getUniqueID(), null));
+                // the order belongs to this villager: other crafters of the village do not take it
+                village.addOrder(new CraftOrder(want, player.getName(), player.getUniqueID(), null).assignTo(v.getUniqueID()));
                 player.sendMessage(new TextComponentTranslation("helpfulvillagers.msg.queued", want.getCount(), want.getTextComponent()));
+                com.electrifiedded.helpfulvillagers.craft.CraftPlan plan = com.electrifiedded.helpfulvillagers.craft.CraftPlanner.plan(
+                        want, want.getCount(), village.stockSnapshot(v.world));
+                if (!plan.ok()) {
+                    StringBuilder sb = new StringBuilder();
+                    for (ItemStack miss : plan.missing) {
+                        if (sb.length() > 0) sb.append(", ");
+                        sb.append(miss.getCount()).append(" x ").append(miss.getDisplayName());
+                    }
+                    player.sendMessage(new TextComponentTranslation("helpfulvillagers.msg.queued_missing", sb.toString()));
+                }
                 Net.sendScreen(player, v, MsgScreen.CRAFT_MENU, ScreenData.craftMenu(v));
                 break;
             }
             case REMOVE_ORDER: {
                 if (village == null || m.arg < 0 || m.arg >= village.queue.size()) break;
                 CraftOrder o = village.queue.get(m.arg);
+                if (!o.isFor(v.getUniqueID())) break;
                 boolean mine = o.player != null && o.player.equals(player.getUniqueID());
                 if (mine || !o.byPlayer() || player.canUseCommand(2, "")) village.queue.remove(m.arg);
                 Net.sendScreen(player, v, MsgScreen.CRAFT_STATS, ScreenData.stats(v, player));
@@ -149,19 +160,17 @@ public class MsgAction implements IMessage {
             case TEACH:
                 player.openGui(HelpfulVillagers.instance, GuiHandler.TEACH, player.world, v.getEntityId(), 0, 0);
                 break;
-            case TEACH_RECIPE: {
+            case TEACH_RECIPE:
+            case FORGET_RECIPE: {
                 if (!(player.openContainer instanceof ContainerTeach)) break;
                 ContainerTeach c = (ContainerTeach) player.openContainer;
-                ItemStack result = CraftingManager.findMatchingResult(c.grid, player.world);
+                net.minecraft.item.crafting.IRecipe recipe = c.matchingRecipe();
+                // remember the recipe's plain output: no charge/NBT of the pattern items (energy crystals etc.)
+                ItemStack result = recipe == null ? ItemStack.EMPTY : recipe.getRecipeOutput().copy();
                 String key;
                 if (result.isEmpty()) key = "helpfulvillagers.teach.no_recipe";
-                else if (v.canCraft(result)) key = "helpfulvillagers.teach.known";
-                else {
-                    ItemStack t = result.copy();
-                    t.setCount(1);
-                    v.taught.add(t);
-                    key = "helpfulvillagers.teach.added";
-                }
+                else if (m.action == FORGET_RECIPE) key = v.forget(result) ? "helpfulvillagers.teach.forgotten" : "helpfulvillagers.teach.unknown";
+                else key = v.learn(result) ? "helpfulvillagers.teach.added" : "helpfulvillagers.teach.known";
                 net.minecraft.nbt.NBTTagCompound d = new net.minecraft.nbt.NBTTagCompound();
                 d.setString("Key", key);
                 Net.sendScreen(player, v, MsgScreen.TEACH_RESULT, d);
@@ -169,6 +178,7 @@ public class MsgAction implements IMessage {
             }
             case RESET_RECIPES: {
                 v.taught.clear();
+                v.forgotten.clear();
                 net.minecraft.nbt.NBTTagCompound d = new net.minecraft.nbt.NBTTagCompound();
                 d.setString("Key", "helpfulvillagers.teach.reset");
                 Net.sendScreen(player, v, MsgScreen.TEACH_RESULT, d);

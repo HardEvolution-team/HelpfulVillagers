@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Village craft queue: every order with who asked for it; selecting one shows what it still lacks
+ * This villager's craft queue (its own orders and open village tool orders it can make); selecting one shows what it still lacks
  * (or, for the order this villager is working on, what it still has to fetch and what it carries).
  */
 public class GuiCraftStats extends GuiVillagerScreen {
@@ -30,6 +30,8 @@ public class GuiCraftStats extends GuiVillagerScreen {
     private final List<String> requester = new ArrayList<>();
     private final List<Boolean> byPlayer = new ArrayList<>();
     private final List<Boolean> mine = new ArrayList<>();
+    /** index of each shown order in the village queue */
+    private final List<Integer> queueIdx = new ArrayList<>();
     private final List<List<ItemStack>> missing = new ArrayList<>();
     private ItemStack current = ItemStack.EMPTY;
     private List<ItemStack> needed = new ArrayList<>();
@@ -44,7 +46,7 @@ public class GuiCraftStats extends GuiVillagerScreen {
     @Override
     public void initGui() {
         super.initGui();
-        queue.clear(); requester.clear(); byPlayer.clear(); mine.clear(); missing.clear();
+        queue.clear(); requester.clear(); byPlayer.clear(); mine.clear(); missing.clear(); queueIdx.clear();
         NBTTagList q = data.getTagList("Queue", Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < q.tagCount(); i++) {
             NBTTagCompound e = q.getCompoundTagAt(i);
@@ -53,6 +55,7 @@ public class GuiCraftStats extends GuiVillagerScreen {
             requester.add(e.getString("Name"));
             byPlayer.add(e.getBoolean("Player"));
             mine.add(e.getBoolean("Mine"));
+            queueIdx.add(e.hasKey("Idx") ? e.getInteger("Idx") : i);
             missing.add(ScreenData.stacks(e, "Missing"));
         }
         List<ItemStack> cur = ScreenData.stacks(data, "Current");
@@ -104,7 +107,7 @@ public class GuiCraftStats extends GuiVillagerScreen {
         } else if (b.id == BACK) {
             Net.action(villager, MsgAction.CRAFT_MENU);
         } else if (b.id == REMOVE && selected >= 0) {
-            Net.action(villager, MsgAction.REMOVE_ORDER, selected);
+            Net.action(villager, MsgAction.REMOVE_ORDER, queueIdx.get(selected));
             selected = -1;
         }
         updateButtons();

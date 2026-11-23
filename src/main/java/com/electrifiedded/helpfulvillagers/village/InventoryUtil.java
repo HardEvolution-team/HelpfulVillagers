@@ -40,6 +40,20 @@ public final class InventoryUtil {
         return stack;
     }
 
+    /** Whether at least part of {@code stack} fits (an empty slot or a stack it merges with). */
+    public static boolean canAccept(IInventory inv, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        for (int i = 0; i < inv.getSizeInventory(); i++) {
+            ItemStack cur = inv.getStackInSlot(i);
+            if (cur.isEmpty()) {
+                if (inv.isItemValidForSlot(i, stack)) return true;
+            } else if (canMerge(cur, stack) && cur.getCount() < Math.min(cur.getMaxStackSize(), inv.getInventoryStackLimit())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean canMerge(ItemStack a, ItemStack b) {
         return a.getItem() == b.getItem() && a.getMetadata() == b.getMetadata() && ItemStack.areItemStackTagsEqual(a, b)
                 && a.isStackable();
@@ -73,6 +87,27 @@ public final class InventoryUtil {
             amount -= part.getCount();
         }
         return out;
+    }
+
+    /**
+     * Whether {@code s} carries every NBT tag {@code like} has (no or empty tag on {@code like}: anything goes).
+     * Tells apart variants that share id and metadata, e.g. IC2 insulated and bare cables.
+     */
+    public static boolean hasTagsOf(ItemStack like, ItemStack s) {
+        net.minecraft.nbt.NBTTagCompound want = like.getTagCompound();
+        if (want == null || want.isEmpty()) return true;
+        return s.getTagCompound() != null && net.minecraft.nbt.NBTUtil.areNBTEquals(want, s.getTagCompound(), true);
+    }
+
+    /** {@link #same} plus the NBT tags of {@code like}. */
+    public static boolean sameVariant(ItemStack like, ItemStack s) {
+        return same(like, s) && hasTagsOf(like, s);
+    }
+
+    /** Matches the item and the NBT variant of {@code like} (planner targets and collected materials). */
+    public static Predicate<ItemStack> matchingVariant(ItemStack like) {
+        ItemStack l = like.copy();
+        return s -> sameVariant(l, s);
     }
 
     public static Predicate<ItemStack> matching(ItemStack like) {

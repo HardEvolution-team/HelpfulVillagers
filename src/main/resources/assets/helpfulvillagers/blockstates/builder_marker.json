@@ -1,0 +1,8 @@
+{
+    "variants": {
+        "facing=north": { "model": "helpfulvillagers:builder_marker" },
+        "facing=east":  { "model": "helpfulvillagers:builder_marker", "y": 90 },
+        "facing=south": { "model": "helpfulvillagers:builder_marker", "y": 180 },
+        "facing=west":  { "model": "helpfulvillagers:builder_marker", "y": 270 }
+    }
+}

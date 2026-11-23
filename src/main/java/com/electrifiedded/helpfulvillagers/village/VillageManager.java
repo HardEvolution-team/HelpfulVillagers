@@ -68,6 +68,11 @@ public class VillageManager extends WorldSavedData {
         return null;
     }
 
+    /** The record whose center is closest to {@code c}, if within {@code maxDist} blocks. */
+    public VillageRecord recordNear(BlockPos c, int maxDist) {
+        return nearest(c, maxDist);
+    }
+
     private VillageRecord nearest(BlockPos c, int maxDist) {
         VillageRecord best = null;
         double bd = (double) maxDist * maxDist;
@@ -104,9 +109,13 @@ public class VillageManager extends WorldSavedData {
         markDirty();
     }
 
+    public void requestScanAll() {
+        for (VillageRecord rec : records) rec.requestScan();
+    }
+
     public void requestScanNear(BlockPos pos) {
         for (VillageRecord rec : records) {
-            if (rec.bounds().grow(8).contains(new net.minecraft.util.math.Vec3d(pos))) rec.requestScan();
+            if (rec.bounds().grow(24).contains(new net.minecraft.util.math.Vec3d(pos))) rec.requestScan();
         }
     }
 

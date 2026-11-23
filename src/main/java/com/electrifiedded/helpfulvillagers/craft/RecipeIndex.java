@@ -40,14 +40,14 @@ public final class RecipeIndex {
             ItemStack out = r.getRecipeOutput();
             if (out.isEmpty() || r.isDynamic() || r.getIngredients().isEmpty()) continue;
             c.computeIfAbsent(out.getItem(), k -> new ArrayList<>()).add(r);
-            o.putIfAbsent(key(out), single(out));
+            o.putIfAbsent(variantKey(out), single(out));
         }
         for (Map.Entry<ItemStack, ItemStack> e : FurnaceRecipes.instance().getSmeltingList().entrySet()) {
             ItemStack in = e.getKey(), out = e.getValue();
             if (in.isEmpty() || out.isEmpty()) continue;
             if (in.getMetadata() == OreDictionary.WILDCARD_VALUE) in = new ItemStack(in.getItem(), 1, 0);
             s.computeIfAbsent(out.getItem(), k -> new ArrayList<>()).add(new ItemStack[]{in.copy(), out.copy()});
-            o.putIfAbsent(key(out), single(out));
+            o.putIfAbsent(variantKey(out), single(out));
         }
         crafting = c;
         smelting = s;
@@ -63,9 +63,14 @@ public final class RecipeIndex {
     public static List<IRecipe> craftingFor(ItemStack out) {
         build();
         List<IRecipe> all = crafting.getOrDefault(out.getItem(), Collections.emptyList());
-        if (!out.getHasSubtypes()) return all;
         List<IRecipe> match = new ArrayList<>();
-        for (IRecipe r : all) if (r.getRecipeOutput().getMetadata() == out.getMetadata()) match.add(r);
+        for (IRecipe r : all) {
+            ItemStack o = r.getRecipeOutput();
+            if (out.getHasSubtypes() && o.getMetadata() != out.getMetadata()) continue;
+            // NBT variants (IC2 cable insulation...) only come from recipes that make that variant
+            if (!com.electrifiedded.helpfulvillagers.village.InventoryUtil.hasTagsOf(out, o)) continue;
+            match.add(r);
+        }
         return match;
     }
 
@@ -73,9 +78,12 @@ public final class RecipeIndex {
     public static List<ItemStack[]> smeltingFor(ItemStack out) {
         build();
         List<ItemStack[]> all = smelting.getOrDefault(out.getItem(), Collections.emptyList());
-        if (!out.getHasSubtypes()) return all;
         List<ItemStack[]> match = new ArrayList<>();
-        for (ItemStack[] r : all) if (r[1].getMetadata() == out.getMetadata()) match.add(r);
+        for (ItemStack[] r : all) {
+            if (out.getHasSubtypes() && r[1].getMetadata() != out.getMetadata()) continue;
+            if (!com.electrifiedded.helpfulvillagers.village.InventoryUtil.hasTagsOf(out, r[1])) continue;
+            match.add(r);
+        }
         return match;
     }
 
@@ -91,6 +99,12 @@ public final class RecipeIndex {
         List<ItemStack> list = new ArrayList<>();
         for (ItemStack s : outputs.values()) if (s.getItem() == item) list.add(s);
         return list;
+    }
+
+    /** {@link #key} plus non-empty NBT, so variants like insulated/bare cables are listed separately. */
+    public static String variantKey(ItemStack s) {
+        net.minecraft.nbt.NBTTagCompound t = s.getTagCompound();
+        return t == null || t.isEmpty() ? key(s) : key(s) + t;
     }
 
     public static String key(ItemStack s) {

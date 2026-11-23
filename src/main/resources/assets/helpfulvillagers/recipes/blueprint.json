@@ -1,0 +1,9 @@
+{
+    "type": "minecraft:crafting_shapeless",
+    "ingredients": [
+        { "item": "minecraft:paper" },
+        { "item": "minecraft:paper" },
+        { "type": "forge:ore_dict", "ore": "dyeBlue" }
+    ],
+    "result": { "item": "helpfulvillagers:blueprint", "count": 2 }
+}

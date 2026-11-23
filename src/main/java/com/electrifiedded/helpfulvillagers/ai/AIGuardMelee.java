@@ -22,6 +22,8 @@ public class AIGuardMelee extends EntityAIBase {
     private boolean meleeRole() {
         Profession p = guard.getJob();
         if (p == Profession.SOLDIER) return true;
+        // a worker that defends itself only hits back at whatever attacked it
+        if (!p.isGuard()) return guard.defendsItself() && guard.getAttackTarget() == guard.getRevengeTarget();
         if (p != Profession.ARCHER) return false;
         boolean canShoot = guard.hasTool() && (ModConfig.infiniteArrows || guard.inventory.count(s -> s.getItem() instanceof ItemArrow) > 0);
         return !canShoot;
@@ -35,13 +37,15 @@ public class AIGuardMelee extends EntityAIBase {
 
     @Override
     public boolean shouldContinueExecuting() {
-        return shouldExecute() && guard.getDistanceSq(guard.getAttackTarget()) < 48 * 48;
+        double range = guard.getJob().isGuard() ? 48 : 16;
+        return shouldExecute() && guard.getDistanceSq(guard.getAttackTarget()) < range * range;
     }
 
     @Override
     public void resetTask() {
         guard.getNavigator().clearPath();
-        if (guard.getAttackTarget() != null && !guard.getAttackTarget().isEntityAlive()) guard.setAttackTarget(null);
+        EntityLivingBase t = guard.getAttackTarget();
+        if (t != null && (!t.isEntityAlive() || !guard.getJob().isGuard())) guard.setAttackTarget(null);
     }
 
     @Override

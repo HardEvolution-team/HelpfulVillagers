@@ -35,11 +35,17 @@ public class FarmerJob extends WorkerJob {
 
     @Override
     protected int keep(ItemStack stack) {
-        return stack.getItem() instanceof IPlantable ? 32 : 0;
+        // enough to replant a field; carrots and potatoes are harvest first and seed second
+        if (!(stack.getItem() instanceof IPlantable)) return 0;
+        return stack.getItem() instanceof net.minecraft.item.ItemFood ? 8 : 16;
     }
 
     @Override
     protected void work() {
+        if (targets.isEmpty() && !plantTargets.isEmpty()) {
+            plantNext();
+            return;
+        }
         if (targets.isEmpty()) {
             if (waitTicks > 0) {
                 waitTicks--;
@@ -47,7 +53,7 @@ public class FarmerJob extends WorkerJob {
                 return;
             }
             scanFields();
-            if (targets.isEmpty()) {
+            if (targets.isEmpty() && plantTargets.isEmpty()) {
                 waitTicks = 600;
                 if (!v.inventory.isMainEmpty()) storeRequested = true;
                 return;
@@ -63,6 +69,7 @@ public class FarmerJob extends WorkerJob {
             if (isStuck()) targets.remove(0);
             return;
         }
+        status = "harvest " + p;
         v.getLookHelper().setLookPosition(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 30F, 30F);
         if (!p.equals(current)) {
             current = p;
@@ -94,9 +101,12 @@ public class FarmerJob extends WorkerJob {
         int r = village.radius;
         BlockPos.MutableBlockPos from = new BlockPos.MutableBlockPos();
         for (BlockPos p : BlockPos.getAllInBoxMutable(c.add(-r, -8, -r), c.add(r, 10, r))) {
-            if (isRipe(p)) targets.add(p.toImmutable());
-            if (targets.size() >= 96) break;
+            if (targets.size() < 96 && isRipe(p) && !isUnreachable(p)) targets.add(p.toImmutable());
+            else if (plantTargets.size() < 64 && isEmptyFarmland(p) && !isUnreachable(p)) plantTargets.add(p.toImmutable());
+            if (targets.size() >= 96 && plantTargets.size() >= 64) break;
         }
+        if (findSeed(null) < 0) plantTargets.clear();
+        sortByWalk(plantTargets, from.setPos(v.posX, v.posY, v.posZ).toImmutable());
         from.setPos(v.posX, v.posY, v.posZ);
         // nearest-neighbour ordering so the farmer walks along the rows
         List<BlockPos> ordered = new ArrayList<>();
@@ -160,8 +170,77 @@ public class FarmerJob extends WorkerJob {
         v.inventory.decrStackSize(slot, 1);
     }
 
+    // --- sowing ---------------------------------------------------------------------------------------
+
+    private final List<BlockPos> plantTargets = new ArrayList<>();
+
+    /** Air above farmland: a bare bed waiting for seeds. */
+    private boolean isEmptyFarmland(BlockPos p) {
+        return world.isAirBlock(p) && world.getBlockState(p.down()).getBlock() instanceof net.minecraft.block.BlockFarmland;
+    }
+
+    private static void sortByWalk(List<BlockPos> list, BlockPos start) {
+        List<BlockPos> ordered = new ArrayList<>();
+        BlockPos at = start;
+        while (!list.isEmpty()) {
+            int bi = 0;
+            double bd = Double.MAX_VALUE;
+            for (int i = 0; i < list.size(); i++) {
+                double d = list.get(i).distanceSq(at);
+                if (d < bd) { bd = d; bi = i; }
+            }
+            at = list.remove(bi);
+            ordered.add(at);
+        }
+        list.addAll(ordered);
+    }
+
+    /** Bag slot with a crop seed; prefers what grows next to {@code p} so rows stay tidy. */
+    private int findSeed(BlockPos p) {
+        if (p != null) {
+            for (EnumFacing f : EnumFacing.Plane.HORIZONTAL) {
+                IBlockState n = world.getBlockState(p.offset(f));
+                if (!(n.getBlock() instanceof BlockCrops)) continue;
+                ItemStack want = n.getBlock().getItem(world, p.offset(f), n);
+                int slot = v.inventory.find(st -> st.getItem() == want.getItem() && st.getMetadata() == want.getMetadata());
+                if (slot >= 0) return slot;
+            }
+        }
+        return v.inventory.find(st -> st.getItem() instanceof IPlantable
+                && ((IPlantable) st.getItem()).getPlantType(world, BlockPos.ORIGIN) == net.minecraftforge.common.EnumPlantType.Crop);
+    }
+
+    private void plantNext() {
+        BlockPos p = plantTargets.get(0);
+        if (!isEmptyFarmland(p)) { plantTargets.remove(0); return; }
+        int slot = findSeed(p);
+        if (slot < 0) {
+            // out of seeds: take some from the village store, or give up sowing for today
+            if (!fetchSupply(st -> st.getItem() instanceof IPlantable
+                    && ((IPlantable) st.getItem()).getPlantType(world, BlockPos.ORIGIN) == net.minecraftforge.common.EnumPlantType.Crop, 32, false)
+                    && v.village() != null && v.village().findInChests(world, st -> st.getItem() instanceof IPlantable, v.hall()) == null) {
+                plantTargets.clear();
+            }
+            return;
+        }
+        status = "sow " + p;
+        if (!goTo(p, 2.5)) {
+            if (isStuck()) plantTargets.remove(0);
+            return;
+        }
+        IPlantable plant = (IPlantable) v.inventory.getStackInSlot(slot).getItem();
+        IBlockState soil = world.getBlockState(p.down());
+        if (soil.getBlock().canSustainPlant(soil, world, p.down(), EnumFacing.UP, plant)) {
+            world.setBlockState(p, plant.getPlant(world, p));
+            v.inventory.decrStackSize(slot, 1);
+            v.swing();
+        }
+        plantTargets.remove(0);
+    }
+
     @Override
     public void onNewDay() {
+        plantTargets.clear();
         targets.clear();
         waitTicks = 0;
     }

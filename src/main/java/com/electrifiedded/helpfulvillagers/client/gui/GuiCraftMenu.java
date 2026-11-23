@@ -22,6 +22,9 @@ public class GuiCraftMenu extends GuiVillagerScreen {
     private static final int QUEUE = 3, TEACH = 4, STATS = 5, UP = 6, DOWN = 7;
 
     private List<ItemStack> craftables = new ArrayList<>();
+    /** craftables matching the search box */
+    private List<ItemStack> shown = new ArrayList<>();
+    private net.minecraft.client.gui.GuiTextField search;
     private ItemStack current = ItemStack.EMPTY;
     private ItemStack selected = ItemStack.EMPTY;
     private int amount = 1;
@@ -36,6 +39,12 @@ public class GuiCraftMenu extends GuiVillagerScreen {
     public void initGui() {
         super.initGui();
         craftables = ScreenData.stacks(data, "Craftables");
+        String prev = search == null ? "" : search.getText();
+        search = new net.minecraft.client.gui.GuiTextField(99, fontRenderer, left + 8, top + ySize + 4, xSize - 16, 14);
+        search.setMaxStringLength(50);
+        search.setText(prev);
+        org.lwjgl.input.Keyboard.enableRepeatEvents(true);
+        filter();
         current = data.hasKey("Current") ? new ItemStack(data.getCompoundTag("Current")) : ItemStack.EMPTY;
         buttonList.add(new GuiButton(QUEUE, left + 83, top + 110, 60, 20, I18n.format("helpfulvillagers.gui.queue_item")));
         buttonList.add(new SpriteButton(UP, left + 58, top + 70, 19, 12, 0, 206, true));
@@ -53,8 +62,45 @@ public class GuiCraftMenu extends GuiVillagerScreen {
         }
     }
 
+    /** Name search; "@mod" searches by mod id. */
+    private void filter() {
+        String q = search == null ? "" : search.getText().trim().toLowerCase(java.util.Locale.ROOT);
+        shown = new ArrayList<>();
+        for (ItemStack s : craftables) {
+            if (q.isEmpty()) { shown.add(s); continue; }
+            if (q.startsWith("@")) {
+                net.minecraft.util.ResourceLocation id = s.getItem().getRegistryName();
+                if (id != null && id.getNamespace().contains(q.substring(1))) shown.add(s);
+            } else if (s.getDisplayName().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                shown.add(s);
+            }
+        }
+        scrollRow = Math.min(scrollRow, maxScroll());
+    }
+
+    @Override
+    protected void keyTyped(char c, int key) throws IOException {
+        if (search != null && search.textboxKeyTyped(c, key)) {
+            filter();
+            return;
+        }
+        super.keyTyped(c, key);
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        if (search != null) search.updateCursorCounter();
+    }
+
+    @Override
+    public void onGuiClosed() {
+        super.onGuiClosed();
+        org.lwjgl.input.Keyboard.enableRepeatEvents(false);
+    }
+
     private int rows() {
-        return (craftables.size() + 8) / 9;
+        return (shown.size() + 8) / 9;
     }
 
     private int maxScroll() {
@@ -89,9 +135,16 @@ public class GuiCraftMenu extends GuiVillagerScreen {
     @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         super.mouseClicked(mx, my, button);
+        if (search != null) {
+            search.mouseClicked(mx, my, button);
+            if (button == 1 && in(mx, my, search.x, search.y, search.width, search.height)) {
+                search.setText("");
+                filter();
+            }
+        }
         int idx = slotAt(mx, my);
-        if (idx >= 0 && idx < craftables.size()) {
-            selected = craftables.get(idx).copy();
+        if (idx >= 0 && idx < shown.size()) {
+            selected = shown.get(idx).copy();
             amount = Math.max(1, selected.getCount());
             selected.setCount(1);
             updateButtons();
@@ -132,14 +185,20 @@ public class GuiCraftMenu extends GuiVillagerScreen {
         drawTexturedModalRect(left + 174, top + 8 + thumbY, maxScroll() > 0 ? 0 : 12, 241, 12, 15);
         drawCenteredString(fontRenderer, villager.getDisplayName().getFormattedText(), width / 2, top - 12, 0xFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
+        if (search != null) {
+            search.drawTextBox();
+            if (search.getText().isEmpty() && !search.isFocused()) {
+                fontRenderer.drawString(I18n.format("helpfulvillagers.gui.search"), search.x + 4, search.y + 3, 0x808080);
+            }
+        }
 
         ItemStack hover = ItemStack.EMPTY;
         for (int i = 0; i < 27; i++) {
             int idx = scrollRow * 9 + i;
-            if (idx >= craftables.size()) break;
+            if (idx >= shown.size()) break;
             int x = left + 8 + (i % 9) * 18, y = top + 8 + (i / 9) * 18;
-            drawItem(craftables.get(idx), x, y);
-            if (in(mouseX, mouseY, x, y, 16, 16)) hover = craftables.get(idx);
+            drawItem(shown.get(idx), x, y);
+            if (in(mouseX, mouseY, x, y, 16, 16)) hover = shown.get(idx);
         }
         if (!selected.isEmpty()) {
             ItemStack show = selected.copy();

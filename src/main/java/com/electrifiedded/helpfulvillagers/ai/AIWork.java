@@ -14,7 +14,7 @@ public class AIWork extends EntityAIBase {
     }
 
     private boolean can() {
-        return !v.isChild() && !v.hasLeader() && v.getAttackTarget() == null && (v.craftTask != null || v.job().shouldRun());
+        return !v.isChild() && !v.hasLeader() && v.getAttackTarget() == null && (v.debugWalk != null || v.craftTask != null || v.job().shouldRun());
     }
 
     @Override
@@ -29,6 +29,10 @@ public class AIWork extends EntityAIBase {
 
     @Override
     public void updateTask() {
+        if (v.debugWalk != null) {
+            if (v.job().debugWalk(v.debugWalk)) v.debugWalk = null;
+            return;
+        }
         v.job().tick();
     }
 

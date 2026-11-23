@@ -20,7 +20,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Mod(modid = Reference.MOD_ID, name = Reference.MOD_NAME, version = Reference.VERSION,
-        dependencies = "required-after:archaiclib@[1.4.0,)")
+        dependencies = "required-after:archaiclib@[1.23.2,)")
 public class HelpfulVillagers {
 
     public static final String MODID = Reference.MOD_ID;
@@ -45,6 +45,9 @@ public class HelpfulVillagers {
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "bobber"), EntityVillagerBobber.class,
                 MODID + ".bobber", 1, this, 64, 5, true);
         MinecraftForge.EVENT_BUS.register(new CommonEvents());
+        com.electrifiedded.helpfulvillagers.craft.RecipeLists.init(event.getModConfigurationDirectory());
+        com.electrifiedded.helpfulvillagers.village.StorageRules.init(event.getModConfigurationDirectory());
+        com.electrifiedded.archaiclib.ghost.GhostRecipeTransfer.register(com.electrifiedded.helpfulvillagers.gui.ContainerTeach.class);
         proxy.preInit();
     }
 
@@ -52,6 +55,12 @@ public class HelpfulVillagers {
     public void init(FMLInitializationEvent event) {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
         proxy.init();
+    }
+
+    @Mod.EventHandler
+    public void postInit(net.minecraftforge.fml.common.event.FMLPostInitializationEvent event) {
+        com.electrifiedded.helpfulvillagers.craft.RecipeLists.reload();
+        com.electrifiedded.helpfulvillagers.village.StorageRules.reload();
     }
 
     @Mod.EventHandler

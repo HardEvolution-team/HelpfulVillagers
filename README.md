@@ -24,9 +24,10 @@ If the jar is missing, the game shows a window on the main menu with the link an
 ## Features
 
 - One villager entity with a synced profession: lumberjack, farmer, miner, soldier, archer, rancher, fisherman, builder-style crafters and more.
-- **Halls**: an item frame with the job symbol next to a wooden door of a closed room marks a workplace.
+- **Halls**: an item frame with the job symbol next to a wooden door of a closed room marks a workplace. Every frame counts: several frames (different jobs) can share one building and one door. A building that is not fully closed still works — then the covered area right behind the door is the hall.
 - **Craft queue**: order items and the right profession crafts and smelts them (recursive planner, village furnace fuel), delivering the result.
 - **Economy**: villager accounts, barter buy/sell, tick-sliced world survey (no lag spikes).
+- **Quarries**: a Miner's Marker Torch (torch + paper + stick) stands at one corner of a pit that runs forward (the way you faced when placing it) and to the side. Its screen has sliders for width, length, bottom Y, height above the torch and how many miners may work there; toggles for side, border outline, junk (keep / throw away), pause and restart. Base size 1 chunk, each empty map used on the torch adds a chunk, up to 5x5 chunks (configurable). Any number of miners share a quarry: they dig layer by layer, each in its own strip, never next to each other or under each other's feet, and leave a one-block spiral staircase along the pit wall. Lava is quenched with a water bucket (obsidian / cobblestone, then mined), scooped with an empty bucket, or walled off with cobblestone; miners never stand next to lava and get out at once if burned. They light the stairs and the dark floor with torches and craft torches for themselves from village coal and sticks.
 - Soldiers fight and patrol, ranchers herd animals into pastures, fishermen catch loot, farmers harvest and replant.
 - Server-side validated network messages; admin command `/hvdebug`.
 

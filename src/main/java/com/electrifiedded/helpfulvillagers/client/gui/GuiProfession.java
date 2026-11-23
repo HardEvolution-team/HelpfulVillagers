@@ -15,7 +15,7 @@ import java.util.List;
 public class GuiProfession extends GuiVillagerScreen {
 
     public GuiProfession(EntityHelpfulVillager v, NBTTagCompound data) {
-        super(v, data, 230, 130);
+        super(v, data, 230, 155);
     }
 
     @Override
@@ -25,9 +25,8 @@ public class GuiProfession extends GuiVillagerScreen {
         Profession[] all = Profession.values();
         for (int i = 0; i < all.length; i++) {
             int x, y;
-            if (i < 4) { x = left + 10; y = top + 5 + i * 25; }
-            else if (i < 8) { x = left + 120; y = top + 5 + (i - 4) * 25; }
-            else { x = left + 65; y = top + 105; }
+            if (i < 6) { x = left + 10; y = top + 5 + i * 25; }
+            else { x = left + 120; y = top + 5 + (i - 6) * 25; }
             GuiButton b = new GuiButton(i, x, y, 100, 20, I18n.format(all[i].translationKey()));
             b.enabled = (mask & (1 << i)) != 0 && all[i] != villager.getJob();
             buttonList.add(b);

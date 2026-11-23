@@ -1,0 +1,7 @@
+{
+    "parent": "item/generated",
+    "textures": { "layer0": "helpfulvillagers:items/blueprint" },
+    "overrides": [
+        { "predicate": { "helpfulvillagers:filled": 1 }, "model": "helpfulvillagers:item/blueprint_filled" }
+    ]
+}

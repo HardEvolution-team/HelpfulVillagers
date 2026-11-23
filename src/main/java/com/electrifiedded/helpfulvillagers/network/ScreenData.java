@@ -57,7 +57,7 @@ public final class ScreenData {
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("Unlocked", unlockedMask(v));
         t.setBoolean("Village", v.village() != null);
-        t.setBoolean("Crafter", v.getJob().canCraft() || !v.taught.isEmpty());
+        t.setBoolean("Crafter", v.isCrafter());
         return t;
     }
 
@@ -73,8 +73,12 @@ public final class ScreenData {
         VillageRecord village = v.village();
         NBTTagList queue = new NBTTagList();
         if (village != null) {
-            for (CraftOrder o : village.queue) {
+            for (int idx = 0; idx < village.queue.size(); idx++) {
+                CraftOrder o = village.queue.get(idx);
+                // this villager's own orders, plus open (village tool) orders it could take
+                if (o.assignee != null ? !o.assignee.equals(v.getUniqueID()) : !v.canCraft(o.item)) continue;
                 NBTTagCompound e = new NBTTagCompound();
+                e.setInteger("Idx", idx);
                 ItemStack it = o.item.copy();
                 List<ItemStack> one = new ArrayList<>();
                 one.add(it);

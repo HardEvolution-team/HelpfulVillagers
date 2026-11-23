@@ -39,6 +39,29 @@ public final class ModConfig {
     @Config.Comment("Items sold to a Merchant are put into the Merchant guild hall chests when there is room.")
     public static boolean merchantStoresSoldItems = true;
 
+    @Config.Comment("Quarry marker torch: side of the area in blocks without upgrades.")
+    @Config.RangeInt(min = 8, max = 256)
+    public static int quarryBaseSize = 32;
+
+    @Config.Comment("Quarry marker torch: side of the area in blocks with all upgrades (each upgrade item adds quarryUpgradeSize).")
+    @Config.RangeInt(min = 8, max = 512)
+    public static int quarryMaxSize = 160;
+
+    @Config.Comment("Quarry marker torch: blocks of side length one upgrade item adds.")
+    @Config.RangeInt(min = 1, max = 128)
+    public static int quarryUpgradeSize = 16;
+
+    @Config.Comment("Items that upgrade a quarry marker torch (right-click the torch with one). Registry names, optional @meta.")
+    public static String[] quarryUpgradeItems = {"minecraft:map"};
+
+    @Config.Comment("Builders look for builder's markers this many blocks beyond the edge of their village.")
+    @Config.RangeInt(min = 16, max = 256)
+    public static int buildSearchRange = 96;
+
+    @Config.Comment("Miners look for marker torches this many blocks beyond the edge of their village.")
+    @Config.RangeInt(min = 16, max = 256)
+    public static int quarrySearchRange = 128;
+
     @SubscribeEvent
     public static void onChanged(ConfigChangedEvent.OnConfigChangedEvent e) {
         if (HelpfulVillagers.MODID.equals(e.getModID())) ConfigManager.sync(HelpfulVillagers.MODID, Config.Type.INSTANCE);

@@ -26,7 +26,7 @@ public class AIMate extends EntityAIBase {
 
     @Override
     public boolean shouldExecute() {
-        if (v.getGrowingAge() != 0 || v.isChild() || v.hasLeader() || v.getRNG().nextInt(500) != 0) return false;
+        if (!v.canBreed() || v.getGrowingAge() != 0 || v.isChild() || v.hasLeader() || v.getRNG().nextInt(500) != 0) return false;
         Village village = v.world.getVillageCollection().getNearestVillage(new BlockPos(v), 0);
         if (village == null) return false;
         int pop = v.world.getEntitiesWithinAABB(EntityVillager.class, new net.minecraft.util.math.AxisAlignedBB(village.getCenter())
@@ -35,7 +35,7 @@ public class AIMate extends EntityAIBase {
         mate = null;
         double bd = Double.MAX_VALUE;
         for (EntityHelpfulVillager o : v.world.getEntitiesWithinAABB(EntityHelpfulVillager.class, v.getEntityBoundingBox().grow(8, 3, 8))) {
-            if (o == v || o.isChild() || o.getGrowingAge() != 0 || o.hasLeader()) continue;
+            if (o == v || !o.canBreed() || o.isChild() || o.getGrowingAge() != 0 || o.hasLeader()) continue;
             double d = v.getDistanceSq(o);
             if (d < bd) { bd = d; mate = o; }
         }

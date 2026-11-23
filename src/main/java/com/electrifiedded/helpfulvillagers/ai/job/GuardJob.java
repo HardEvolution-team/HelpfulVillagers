@@ -21,6 +21,8 @@ public class GuardJob extends WorkerJob {
     private BlockPos patrol;
     private int linger;
     private boolean armorChecked;
+    private int weaponCheck;
+    private int weaponTrip;
 
     GuardJob(EntityHelpfulVillager v) {
         super(v);
@@ -59,6 +61,21 @@ public class GuardJob extends WorkerJob {
                     return;
                 }
             }
+        }
+        if (!v.hasTool() && !v.equipToolFromInventory() && v.fightsBarehanded()) {
+            // claws and teeth are enough: a weapon from the chests is welcome, waiting for one is not
+            if (weaponTrip > 0 || --weaponCheck <= 0 && v.village() != null
+                    && v.village().findInChests(world, profession()::isTool, v.hall()) != null) {
+                weaponCheck = 200;
+                if (weaponTrip == 0) weaponTrip = 600;
+                weaponTrip--;
+                status = "guard: fetch weapon";
+                fetchSupply(profession()::isTool, 1, false);
+                return;
+            }
+            status = "guard: barehanded";
+            work();
+            return;
         }
         if (v.getJob() == Profession.ARCHER && !ModConfig.infiniteArrows && v.inventory.count(s -> s.getItem() instanceof ItemArrow) == 0
                 && v.village() != null && v.village().findInChests(world, s -> s.getItem() instanceof ItemArrow, v.hall()) != null) {
