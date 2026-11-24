@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.5
+### Changed
+- The original mod file is now downloaded automatically on first start (needs ArchaicLib 1.42.0+): sources and mirrors are listed in `config/archaiclib/originals/` and can be edited there. If the download fails, a banner on the main menu links to the manual download.
+
 ## 1.9.4
 Requires ArchaicLib 1.23.2+. Summary of everything since 1.8.0 (1.9.0 - 1.9.4):
 

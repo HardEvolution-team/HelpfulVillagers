@@ -1,0 +1,18 @@
+{
+  "_comment": "Where ArchaicLib downloads the original files of this port from. Edit freely; set locked=true to keep your edits when the mod updates. Files go to archaic_originals/ and are checked by sha256.",
+  "port": "helpfulvillagers",
+  "version": 3,
+  "locked": false,
+  "files": [
+    {
+      "file": "helpfulvillagers-1.7.10-1.3.1.jar",
+      "name": "helpfulvillagers-1.7.10-1.3.1.jar",
+      "sha256": "fa2a899e9869c6a08c30d752338be76f05e9efbe61a5c3e056b301641efbcc5f",
+      "size": 373979,
+      "page": "https://www.curseforge.com/minecraft/mc-mods/helpful-villagers/files/2262567",
+      "mirrors": [
+        "https://mediafilez.forgecdn.net/files/2262/567/helpfulvillagers-1.7.10-1.3.1.jar"
+      ]
+    }
+  ]
+}
