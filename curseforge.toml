@@ -1,11 +1,11 @@
 project_id = 1802144
-jar = "build/libs/helpfulvillagers-1.9.5.jar"
+jar = "build/libs/helpfulvillagers-1.10.0.jar"
 changelog = "CHANGELOG.md"
 changelog_type = "markdown"
 changelog_latest_only = true
 release_type = "release"
 game_versions = ["1.12.2", "Forge", "Client", "Server", "Java 21", "Java 25"]
-display_name = "Helpful Villagers Port 1.9.5"
+display_name = "Helpful Villagers Port 1.10.0"
 
 [dependencies]
 archaiclib = "required"

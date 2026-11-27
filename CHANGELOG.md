@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+### Added
+- JEI/HEI pages: guild halls and every profession (hall picture with its symbol, tools, what the job does, 3D preview), Miner's Marker Torch, Builder's Marker and Blueprint. English + Russian. Requires ArchaicLib 1.47.0+.
+
 ## 1.9.5
 ### Changed
 - The original mod file is now downloaded automatically on first start (needs ArchaicLib 1.42.0+): sources and mirrors are listed in `config/archaiclib/originals/` and can be edited there. If the download fails, a banner on the main menu links to the manual download.

@@ -196,3 +196,27 @@ gui.helpfulvillagers.build.bp.church=Church
 gui.helpfulvillagers.build.bp.smithy=Blacksmith
 gui.helpfulvillagers.build.bp.field_small=Small field
 gui.helpfulvillagers.build.bp.field_large=Large field
+
+# JEI / HEI pages
+helpfulvillagers.jei.cat.professions=Helpful Villagers: jobs
+helpfulvillagers.jei.cat.markers=Helpful Villagers: markers
+helpfulvillagers.jei.hall_front=Guild hall
+helpfulvillagers.jei.tools=Tools it can use:
+helpfulvillagers.jei.items=Items:
+helpfulvillagers.jei.upgrade_items=Upgrade (right-click the torch):
+helpfulvillagers.jei.hall=Hall: a closed room with a wooden door; hang an item frame with the job symbol (shown in the picture) next to the door.
+helpfulvillagers.jei.page.basics=Guild halls and jobs
+helpfulvillagers.jei.page.basics.desc=Vanilla villagers become Helpful Villagers. A job is unlocked in a village by building its guild hall: a closed room with a wooden door and an item frame next to the door showing the job symbol.\nRight-click a villager to talk: change profession, open its inventory, order crafts, trade.\nWorkers need a tool (give it or put one into a village chest) and store their loot in village chests.
+helpfulvillagers.jei.job.lumberjack=Fells whole trees, cuts leaves in the way, replants saplings and stores logs. Crafts wooden items.
+helpfulvillagers.jei.job.miner=Digs a staircase shaft or works a quarry marked with the Miner's Marker Torch: mines ore veins, handles lava and water, places torches. Carries a shovel too. Crafts stone/iron/redstone items and smelts ores.
+helpfulvillagers.jei.job.farmer=Harvests and replants crops, sows empty farmland, stores the harvest. Crafts and cooks food.
+helpfulvillagers.jei.job.soldier=Guards the village with a sword: patrols and kills hostile mobs.
+helpfulvillagers.jei.job.archer=Guards the village with a bow from a distance.
+helpfulvillagers.jei.job.merchant=Trades with players: buy and sell items for emeralds from the village stock.
+helpfulvillagers.jei.job.fisherman=Fishes with a rod and stores the catch; cooks fish.
+helpfulvillagers.jei.job.rancher=Leads animals into the pasture with a lead and tends them. Crafts leather and wool items, cooks meat.
+helpfulvillagers.jei.job.crafter=Workshop: crafts anything on its recipe list (all vanilla by default, modded recipes with reusable tools too). Teach or forget recipes in its menu; orders from the craft menu go to the clicked crafter.
+helpfulvillagers.jei.job.builder=Builds what a Builder's Marker shows (houses, wells, fields, paths or a structure from a blueprint): clears the site, places blocks and crafts missing materials.
+helpfulvillagers.jei.quarry_marker.desc=Place it at the outer corner of the pit area; miners of the village dig the quarry layer by layer with a ring staircase. Right-click to set width, length, depth, side, junk handling, pause. Each map used on it makes the area bigger.
+helpfulvillagers.jei.build_marker.desc=Place it where a builder should build; right-click to choose a building or use a filled Builder's Blueprint on it. Builders of the village do the rest.
+helpfulvillagers.jei.blueprint.desc=Right-click two opposite corners (max 32 per side), then sneak + right-click to copy the building (rename it in an anvil first). Right-click a Builder's Marker with it to have the copy built.

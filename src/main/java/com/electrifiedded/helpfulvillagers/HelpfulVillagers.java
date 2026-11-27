@@ -20,7 +20,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Mod(modid = Reference.MOD_ID, name = Reference.MOD_NAME, version = Reference.VERSION,
-        dependencies = "required-after:archaiclib@[1.23.2,)")
+        dependencies = "required-after:archaiclib@[1.47.0,)")
 public class HelpfulVillagers {
 
     public static final String MODID = Reference.MOD_ID;
@@ -55,6 +55,7 @@ public class HelpfulVillagers {
     public void init(FMLInitializationEvent event) {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
         proxy.init();
+        com.electrifiedded.helpfulvillagers.compat.HVJei.register();
     }
 
     @Mod.EventHandler
